@@ -12,6 +12,8 @@ use LowestShipping\Repository\CarrierRepositoryInterface;
 
 final class ProductShippingProvider implements ProductShippingProviderInterface
 {
+    private const NO_SHIPPING_CACHE = '__NO_SHIPPING__';
+
     private readonly CacheInterface $cache;
 
     public function __construct(
@@ -28,6 +30,10 @@ final class ProductShippingProvider implements ProductShippingProviderInterface
         $cachedPrice = $this->cache->get($cacheKey);
 
         if ($cachedPrice !== null) {
+            if ($cachedPrice === self::NO_SHIPPING_CACHE) {
+                return null;
+            }
+
             return new ShippingResult((float) $cachedPrice);
         }
 
@@ -60,6 +66,7 @@ final class ProductShippingProvider implements ProductShippingProviderInterface
         }
 
         if ($lowestPrice === null) {
+            $this->cache->set($cacheKey, self::NO_SHIPPING_CACHE, 3600);
             return null;
         }
 
@@ -79,6 +86,8 @@ final class ProductShippingProvider implements ProductShippingProviderInterface
             'shop' => (int) $context->shop->id,
             'currency' => (int) $context->currency->id,
             'language' => (int) $context->language->id,
+            'shop' => (int) $context->shop->id,
+            'shop_group' => (int) $context->shop->id_shop_group,
             'customer' => $customer ? (int) ($customer->id ?? 0) : 0,
             'guest' => $customer ? (int) ($customer->id_guest ?? 0) : 0,
             'delivery_address' => $cart ? (int) ($cart->id_address_delivery ?? 0) : 0,
